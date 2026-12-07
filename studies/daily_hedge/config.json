@@ -1,0 +1,9 @@
+{
+  "train_seed": 11842433655326673508, "validation_seed": 699392109267690676,
+  "init_seeds": [8322880256341422381,621580074926742537,1049548761968987678],
+  "bootstrap_seed": 8357065667876731562, "train_n": 8000, "validation_n": 8000,
+  "test_n": 20000, "bootstrap_n": 2000, "primary_index": 0,
+  "widths": [8,16], "spacing": [1,2,5], "bands": [0,0.025,0.05,0.075,0.10,0.15,0.20,0.25],
+  "market": {"spot":100,"strike":100,"days":20,"dt":0.003968253968253968,"sigma":0.2,"rate":0,"drift":0,"dividend":0},
+  "fees":[0.001,0], "maxiter":100, "maxfun":1200, "maxls":30, "ftol":1e-11, "gtol":1e-6
+}

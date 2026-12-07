@@ -1,0 +1,3 @@
+study,horizon_days,test_paths,fee_rate,policy,es95_usd,difference_vs_constant_usd,paired_ci_low_usd,paired_ci_high_usd
+separate_binary_timing,30,100000,0.001,constant,1.3661638748164537,0.0,,
+separate_binary_timing,30,100000,0.001,learned,1.5860118848910307,0.219848010074577,0.21295974481538546,0.22648288162903804

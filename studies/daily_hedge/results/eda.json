@@ -1,0 +1,173 @@
+{
+  "split": "validation",
+  "seed": 699392109267690676,
+  "n": 8000,
+  "days": 20,
+  "tail_n": 400,
+  "decision_count": 160000,
+  "premium": 2.2474878138030405,
+  "payoff": {
+    "mean": 2.2100718268850783,
+    "expected": 2.2474878138030405,
+    "sd": 3.3723705711511753,
+    "se": 0.037704249212069094,
+    "z": -0.9923546470190792
+  },
+  "terminal_spot": {
+    "mean": 99.89790688035016,
+    "expected": 100.0,
+    "sd": 5.664039468026031,
+    "se": 0.06332588638873976,
+    "z": -1.6121861922802916
+  },
+  "log_return": {
+    "mean": -0.00013127010418129977,
+    "expected": -7.936507936507938e-05,
+    "sd": 0.012562017139657737,
+    "se": 3.140504284914434e-05,
+    "z": -1.6527608341612117,
+    "expected_sd": 0.012598815766974242,
+    "variance": 0.00015780427461705476,
+    "expected_variance": 0.00015873015873015876,
+    "variance_se": 5.611976118298389e-07,
+    "variance_z": -1.6498361603590288
+  },
+  "clipping": {
+    "count": 1878,
+    "frequency": 0.0117375,
+    "count_low": 1021,
+    "count_high": 857,
+    "paths_ever_clipped": 1371,
+    "last_five_days_count": 1878,
+    "last_five_days_frequency": 0.04695,
+    "by_day": [
+      {
+        "day": 0,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 1,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 2,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 3,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 4,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 5,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 6,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 7,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 8,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 9,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 10,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 11,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 12,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 13,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 14,
+        "decisions": 8000,
+        "count": 0,
+        "frequency": 0.0
+      },
+      {
+        "day": 15,
+        "decisions": 8000,
+        "count": 4,
+        "frequency": 0.0005
+      },
+      {
+        "day": 16,
+        "decisions": 8000,
+        "count": 20,
+        "frequency": 0.0025
+      },
+      {
+        "day": 17,
+        "decisions": 8000,
+        "count": 111,
+        "frequency": 0.013875
+      },
+      {
+        "day": 18,
+        "decisions": 8000,
+        "count": 372,
+        "frequency": 0.0465
+      },
+      {
+        "day": 19,
+        "decisions": 8000,
+        "count": 1371,
+        "frequency": 0.171375
+      }
+    ]
+  },
+  "features": {
+    "unclipped_spot_reconstruction_max_abs_error": 0.0,
+    "decision_day_first": 0,
+    "decision_day_last": 19,
+    "time_fraction_first": 1.0,
+    "time_fraction_last": 0.05
+  }
+}

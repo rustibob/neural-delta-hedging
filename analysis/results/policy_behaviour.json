@@ -1,0 +1,128 @@
+{
+  "feature_response": {
+    "status": "post-study descriptive check; validation only",
+    "validation_paths": 8000,
+    "day": 10,
+    "spot_at_probe": 100.0,
+    "normalised_moneyness_at_probe": 0,
+    "time_fraction": 0.5,
+    "neighbourhood": {
+      "absolute_normalised_moneyness_at_most": 0.25,
+      "absolute_previous_holding_difference_at_most": 0.05
+    },
+    "intermediate_trade_dates": [
+      1,
+      19
+    ],
+    "policies": {
+      "fee": {
+        "cost": 0.001,
+        "weight_key": "fee_w16_i0",
+        "day10_near_strike_visits": 1477,
+        "profile": [
+          {
+            "previous_shares": 0.25,
+            "new_shares": 0.5050339703101083,
+            "trade_shares": 0.2550339703101083,
+            "d_new_d_previous": 0.0389044528242328,
+            "validation_visits_nearby": 7
+          },
+          {
+            "previous_shares": 0.5,
+            "new_shares": 0.5153837589148843,
+            "trade_shares": 0.015383758914884305,
+            "d_new_d_previous": 0.04340145539824987,
+            "validation_visits_nearby": 650
+          },
+          {
+            "previous_shares": 0.75,
+            "new_shares": 0.5264997915879188,
+            "trade_shares": -0.22350020841208118,
+            "d_new_d_previous": 0.045083512599482546,
+            "validation_visits_nearby": 21
+          }
+        ],
+        "validation_intermediate_decisions": 152000,
+        "exact_zero_orders": 0,
+        "mean_absolute_order_shares": 0.06110505391121124
+      },
+      "zero": {
+        "cost": 0.0,
+        "weight_key": "zero_w16_i0",
+        "day10_near_strike_visits": 1477,
+        "profile": [
+          {
+            "previous_shares": 0.25,
+            "new_shares": 0.5058094830477083,
+            "trade_shares": 0.25580948304770834,
+            "d_new_d_previous": 0.012780154099311552,
+            "validation_visits_nearby": 12
+          },
+          {
+            "previous_shares": 0.5,
+            "new_shares": 0.5086756284700561,
+            "trade_shares": 0.008675628470056096,
+            "d_new_d_previous": 0.009591614305410421,
+            "validation_visits_nearby": 641
+          },
+          {
+            "previous_shares": 0.75,
+            "new_shares": 0.5103713175450356,
+            "trade_shares": -0.23962868245496438,
+            "d_new_d_previous": 0.003593246518132892,
+            "validation_visits_nearby": 24
+          }
+        ],
+        "validation_intermediate_decisions": 152000,
+        "exact_zero_orders": 0,
+        "mean_absolute_order_shares": 0.06414288908845346
+      }
+    }
+  },
+  "tail_errors": {
+    "all": {
+      "n": 20000,
+      "strike_crossings": 1432,
+      "day19_clipped_low": 1791,
+      "day19_clipped_high": 1600,
+      "means": {
+        "stock_move_usd": -0.00049241185189832,
+        "absolute_stock_move_usd": 1.007534487961645,
+        "holding_shares": 0.4962421886589069,
+        "holding_minus_delta_shares": 0.010126775224256243,
+        "final_gross_error_usd": -0.0014921299981872362,
+        "gross_loss_usd": -0.0007178780540009981,
+        "fees_usd": 0.21792282140508595,
+        "loss_usd": 0.21720494335108498
+      }
+    },
+    "neural_tail": {
+      "n": 1000,
+      "strike_crossings": 75,
+      "day19_clipped_low": 175,
+      "day19_clipped_high": 161,
+      "means": {
+        "stock_move_usd": -0.08626581279372227,
+        "absolute_stock_move_usd": 1.2099971929277897,
+        "holding_shares": 0.544234160222085,
+        "holding_minus_delta_shares": 0.0041044172518307975,
+        "final_gross_error_usd": 0.09862796923121818,
+        "gross_loss_usd": 0.9095790115772676,
+        "fees_usd": 0.24242205627635385,
+        "loss_usd": 1.1520010678536214
+      }
+    }
+  },
+  "trade_counts": {
+    "neural": {
+      "between_day_decisions": 380000,
+      "exact_holds": 0,
+      "median_absolute_order_shares": 0.046938265410309044
+    },
+    "band": {
+      "between_day_decisions": 380000,
+      "exact_holds": 73949,
+      "median_absolute_order_shares": 0.03225564337940103
+    }
+  }
+}

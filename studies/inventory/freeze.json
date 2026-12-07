@@ -1,0 +1,11 @@
+{
+  "frozen_utc": "2026-12-06T23:13:01.898259+00:00",
+  "sha256": {
+    "followup/Protocol.md": "b0081ffd3fc94a721170c20a6d35851220618016115e2130b6a92531194bf12b",
+    "followup/run.py": "53243b68a69ea2741c460b630d159fc058450121d1dd6679ec07e7979631ed38",
+    "followup/selection.json": "0d712c19662adf6857e766548b6c59dfc64515690f39c482ba0ee1031faca2eb",
+    "followup/validation.json": "039245a2b83c6835cdaa9cd580c9b5513ff8aee03de3c0cec426d21aa97ab7a4",
+    "followup/weights.npz": "276fe215164f12315c787af73fdc773b7ce5f1e925eb2eabf49a22aa14541fcb",
+    "experiment/freeze.json": "3fa17fe566f0e77e879cf09bfd513fbedc008e521a8363d3391d05342a66c1a4"
+  }
+}

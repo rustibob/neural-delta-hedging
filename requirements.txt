@@ -1,0 +1,7 @@
+numpy==2.5.3
+scipy==1.17.0
+matplotlib==3.11.2
+ipython==9.8.0
+ipykernel==7.2.0
+nbclient==0.10.4
+nbformat==5.10.4

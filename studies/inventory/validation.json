@@ -1,0 +1,104 @@
+{
+  "fits": [
+    {
+      "weight_key": "fee_w8_i0",
+      "width": 8,
+      "init_index": 0,
+      "init_seed": 16738793090324766470,
+      "train_es": 1.1424306147588175,
+      "validation_es": 1.1438703516244162,
+      "iterations": 100,
+      "function_evaluations": 126,
+      "status": 1
+    },
+    {
+      "weight_key": "fee_w8_i1",
+      "width": 8,
+      "init_index": 1,
+      "init_seed": 4110938955957593003,
+      "train_es": 1.1456047813672627,
+      "validation_es": 1.1464465160571107,
+      "iterations": 100,
+      "function_evaluations": 130,
+      "status": 1
+    },
+    {
+      "weight_key": "fee_w8_i2",
+      "width": 8,
+      "init_index": 2,
+      "init_seed": 7440911400071637524,
+      "train_es": 1.1421633496998305,
+      "validation_es": 1.1467953030591285,
+      "iterations": 100,
+      "function_evaluations": 143,
+      "status": 1
+    },
+    {
+      "weight_key": "fee_w16_i0",
+      "width": 16,
+      "init_index": 0,
+      "init_seed": 15318304291156679087,
+      "train_es": 1.1445385286421272,
+      "validation_es": 1.1466117922698118,
+      "iterations": 100,
+      "function_evaluations": 114,
+      "status": 1
+    },
+    {
+      "weight_key": "fee_w16_i1",
+      "width": 16,
+      "init_index": 1,
+      "init_seed": 16580405804852100904,
+      "train_es": 1.1446107763695617,
+      "validation_es": 1.145781635989811,
+      "iterations": 100,
+      "function_evaluations": 123,
+      "status": 1
+    },
+    {
+      "weight_key": "fee_w16_i2",
+      "width": 16,
+      "init_index": 2,
+      "init_seed": 5133153434387967500,
+      "train_es": 1.1437486243351236,
+      "validation_es": 1.1450267433379901,
+      "iterations": 100,
+      "function_evaluations": 133,
+      "status": 1
+    }
+  ],
+  "scaled_delta": [
+    {
+      "multiplier": 1,
+      "validation_es": 1.3176167720885577
+    },
+    {
+      "multiplier": 1.1,
+      "validation_es": 1.22733529388458
+    },
+    {
+      "multiplier": 1.25,
+      "validation_es": 1.1571809291251773
+    },
+    {
+      "multiplier": 1.5,
+      "validation_es": 1.1984437540559745
+    },
+    {
+      "multiplier": 1.75,
+      "validation_es": 1.34858022482249
+    },
+    {
+      "multiplier": 2,
+      "validation_es": 1.5259401457129502
+    },
+    {
+      "multiplier": 2.5,
+      "validation_es": 1.8568814369399282
+    },
+    {
+      "multiplier": 3,
+      "validation_es": 2.1378005631985757
+    }
+  ]
+}

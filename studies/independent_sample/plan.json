@@ -1,0 +1,24 @@
+{
+  "recorded_utc": "2026-12-06T20:36:25.411523+00:00",
+  "scope": "New path replication of the original 20-day, 10 bp experiment with all fitted choices held fixed. Design recorded after the original results were known and before releasing the new seed.",
+  "policies": [
+    "neural",
+    "schedule",
+    "band"
+  ],
+  "market_fee": 0.001,
+  "primary_comparator": "schedule",
+  "secondary_comparator": "band",
+  "n": 20000,
+  "n_bootstrap": 2000,
+  "tail_fraction": 0.05,
+  "percentiles": [
+    0.025,
+    0.975
+  ],
+  "points": "Own-tail expected shortfall and paired differences neural minus each benchmark, dollars per call. Include mean loss, fees and turnover for each policy.",
+  "uncertainty": "Resample whole price paths, using the same indices across policies on every draw. Recompute each separate worst 1000. Conditional on this set of trained weights; no refitting or reselection.",
+  "model_source_sha256": "3fa17fe566f0e77e879cf09bfd513fbedc008e521a8363d3391d05342a66c1a4",
+  "seed_procedure": "One new 128-bit OS-entropy path seed; one independent bootstrap seed. Keep the first unused draws regardless of outcome. Publish the receipts. No combining with the original paths or the binary study.",
+  "qualifications": "The original evaluator used both fee regimes. This external replication addresses the original positive-fee primary and band contrasts only. The zero-fee control and contextual binary experiment keep their original results."
+}

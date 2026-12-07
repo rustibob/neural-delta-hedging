@@ -1,0 +1,289 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\DeclareTextSymbol{\textdollar}{OT1}{36}
+\DeclareTextSymbolDefault{\textdollar}{OT1}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Learning How Much to Rebalance a Delta Hedge Under Transaction Costs},pdfauthor={Rustam Mirkishili}}
+\DeclareRobustCommand{\backto}[1]{\hyperlink{#1}{Return to discussion}}
+\newcommand{\exhibit}[2]{\hyperref[#1]{#2~\ref*{#1}}}
+\title{Learning How Much to Rebalance a Delta Hedge Under Transaction Costs}
+\author{Rustam Mirkishili\\Advanced Machine Learning, Imperial College London}
+\date{6 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\normalsize
+How much stock should the writer of a call hold when each hedge adjustment incurs a fee? I train a neural policy to minimise the average terminal loss in the worst 5\% of simulated paths. On 20,000 held-out paths, expected shortfall was \$1.152 per call for the network, \$1.338 for daily delta and \$1.289 for a fixed band. The band had the lowest mean loss. The network traded on every intermediate date. To isolate the value of observing inventory, I retrained it on price and time alone and tested both networks against a daily delta rule with one adjustable parameter. On 20,000 fresh paths, the price-and-time network captured 97.7\% of the full network's improvement over daily delta. Giving the network its previous holding reduced expected shortfall by a further 0.41 cents per call (paired 95\% interval for the saving, 0.05 to 0.80 cents).
+\end{abstract}
+\section{A sequential learning problem}
+\label{sec:question}
+
+With ten days to expiry, two traders who have sold the same call see the same stock price. One already holds 0.40 shares and the other holds 0.70. To reach a target of 0.60 shares, the first must buy 0.20 and the second must sell 0.10. They will then have the same exposure, but the first pays twice as much to get there. Neither trader observes a label for the correct action. Only the completed sequence of trades reveals the final loss.
+
+Can a neural policy choose the size of each day's hedge so as to reduce terminal expected shortfall (ES) after fees? The network chooses a continuous stock holding on a fixed calendar. Its order is the change from yesterday's position. I first compare its ES with a rebalancing schedule and a fixed delta band, both selected on validation paths. A second question is how much the trader gains from observing the existing holding when price and time are already available. Each policy is scored on its own worst 5\% of completed hedges.
+
+B\"uhler et al. formulate hedging with frictions as an optimisation over trading strategies represented by neural networks \cite{buehler2018}. The presentation of individual hedge paths alongside loss distributions draws on Quant Guild's teaching material \cite{quantguild}. Here the stock process is known, so a learned policy can be compared on identical price paths with rules that know the stock's true volatility.
+
+\section{Episodes, observations and loss}
+\label{sec:market}
+
+The option is cash-settled, with strike and initial stock price both \$100. There are $N=20$ trading days, $\delta=1/252$ years per day, annual volatility $\sigma=0.20$, and zero drift, interest and dividends. For independent standard normal shocks $Z_{i,t+1}$, the exact geometric Brownian motion (GBM) transition on path $i$ is
+\[
+ S_{i,t+1}=S_{i,t}\exp\!\left(-\tfrac12\sigma^2\delta
+                     +\sigma\sqrt{\delta}\,Z_{i,t+1}\right).
+\]
+Each shock arrives after the trader chooses a holding. All strategies face the same prices and payoffs. In the terms of Lecture~7, the market dynamics are supplied by a simulator. The network learns a trading rule from its paths. Orders incur fees but have no impact on the simulated price.
+
+Let $\tau_t=(N-t)\delta$ and $T=N\delta$. At decision dates $t=0,\ldots,N-1$, the policy observes
+\[
+  x_t=\left(\operatorname{clip}\!\left[
+     \frac{\log(S_t/K)}{\sigma\sqrt{\tau_t}},-6,6\right],
+     \frac{\tau_t}{T},h_{t-1}\right),\qquad h_{-1}=0 .
+\]
+The first input expresses log moneyness in units of remaining volatility. As expiry approaches, the same distance from the strike grows in these units. Clipping maps all values beyond each boundary to the same input. The second input is the fraction of the contract remaining. The third is the inventory carried into the decision. Choosing a small set of inputs for function approximation follows Lecture~5 \cite{aml2026}. The inventory feature creates the feedback loop. Changing the network's weights alters future inputs even on the same stock path. Cash, realised P\&L and future prices are excluded. The learner sees a price movement only after it has chosen the shares exposed to that move.
+
+Every policy receives the same frictionless Black--Scholes premium $C_0=\$2.24749$ and starts with zero shares \cite{blackscholes1973}. Set $h_N=0$ for liquidation and write $u_t=h_t-h_{t-1}$ for the order in shares. A positive $u_t$ buys stock. A fee $cS_t|u_t|$, with $c=0.001$, applies to every order, including entry and liquidation. The terminal writer's loss is
+\begin{equation}
+\label{eq:loss}
+L=\underbrace{(S_N-K)^+-C_0-\sum_{t=0}^{N-1}h_t(S_{t+1}-S_t)}_{\text{gross loss}}
+  +\underbrace{c\sum_{t=0}^{N} S_t|u_t|}_{\text{fees}} .
+\end{equation}
+Positive $L$ denotes a loss, and $\sum_{t=0}^{N}|u_t|$ is turnover in shares. A separate cash ledger starts at $C_0$, deducts $S_tu_t+cS_t|u_t|$ for every order and pays the claim at expiry. Its negative final balance must equal~\eqref{eq:loss}. For example, if the price stays at \$100 and the writer holds half a share throughout, both the call payoff and the stock gain are zero. Buying and liquidating each cost five cents. Turnover is one share, and the final loss is $0.10-C_0$.
+
+\hypertarget{marketsBack}{}In \exhibit{fig:markets}{Figure}, the stock and the daily delta hedge follow the same price shocks. Before expiry, the hedge's profit is cash after trading plus the value of the shares held, less the current call price. At expiry it is the cash left after liquidation and settlement, equal to $-L$. The mean terminal profit was $-\$0.240$ per call.
+
+\hypertarget{edaBack}{}The sampling unit is a complete hedge, the episodic Monte Carlo setting of Lecture~3 \cite{aml2026}. Trading dates within a hedge share the same eventual payoff. \exhibit{fig:eda}{Figure} shows how the distribution of the network's moneyness input changes over the 20 decision dates.
+On 8,000 validation paths the mean call payoff was \$2.2101 (standard error \$0.0377), 0.99 standard errors below the analytic premium. Daily log returns had mean $-0.000131$ and standard deviation 0.01256, against theoretical values $-0.0000794$ and 0.01260. Clipping affected 1,878 of 160,000 decisions (1.17\%), all in the final five dates. On the last date it affected 1,371 of 8,000 (17.14\%). The lost resolution is concentrated near expiry, when the remaining volatility in the denominator is smallest.
+
+
+\section{The learning objective and the policy}
+\label{sec:methods}
+
+\paragraph{Network output.}
+Let $w$ denote hidden width. The same parameters $\theta=(W,b,v,a)$ are used at every decision date. All three inputs are available before the order is placed. A fully connected hidden layer, as reviewed in Lecture~8 \cite{aml2026}, maps them jointly to a single target holding
+\begin{equation}
+\label{eq:policy}
+  z_t=\tanh(Wx_t+b),\qquad h_t=\pi_\theta(x_t)
+        =\frac{1}{1+\exp[-(v^\top z_t+a)]},\qquad u_t=h_t-h_{t-1}.
+\end{equation}
+The matrix $W$ has three columns and $w$ rows. Sharing it across dates lets the same policy use observations from every stage of the hedge. The sigmoid bounds the holding between zero and one share. For example, a target of 0.70 buys 0.10 shares from a holding of 0.60 and sells 0.10 from a holding of 0.80. Following Lecture~6, I optimise the parameters of the policy \cite{aml2026}. The training signal is the loss realised over the whole hedge.
+
+\paragraph{Reward and objective.}
+Let intermediate rewards be zero and the terminal reward be $-L$, with discount factor one. The ordinary value $V^{\mathrm{P\&L},\pi}_t(s)=\mathbb E_\pi[-L\mid s_t=s]$ gives expected final profit under policy $\pi$ (Lecture~1). In this martingale market a bounded position chosen before a price change has zero expected gain, and the premium equals the expected payoff. A trader minimising mean loss would therefore minimise expected fees. To give more weight to severe losses, I use the expected shortfall representation in B\"uhler et al.\ \cite{buehler2018}, expressed here for a positive loss,
+\begin{equation}
+\label{eq:objective}
+ J(\pi)=\operatorname{ES}_{.95}(L^\pi)
+       =\min_{q\in\mathbb R}\left\{q+20\,\mathbb E_\pi[(L^\pi-q)_+]\right\},
+\end{equation}
+where $(y)_+=\max(y,0)$. For continuous losses the derivative of the expression in braces with respect to $q$ is $1-20\Pr_\pi(L>q)$. At a minimum $q$ is a 95th loss percentile in dollars. To estimate ES on $M=8{,}000$ training paths, let $I_\theta$ index the $k=M/20=400$ largest losses under the current policy. The training objective is $\widehat J(\theta)=k^{-1}\sum_{i\in I_\theta}L_i^\theta$. An early trade affects this objective through its contribution to a complete episode.
+
+\paragraph{Value function and optimal holding.}
+For a trader who observes the full ledger, let $s_t=(S_t,h_{t-1},m_t)$, with $m_t$ equal to stock plus cash marked to market immediately before trading. The initial state is $s_0=(100,0,C_0)$. For a holding $h\in[0,1]$ the next state is
+\[
+ m_{t+1}=m_t-cS_t|h-h_{t-1}|+h(S_{t+1}-S_t),\qquad
+ s_{t+1}=(S_{t+1},h,m_{t+1}).
+\]
+Given this state and a holding, the next price shock determines the next state. This is the Markov property in Lecture~1. At expiry $\ell(s_N)=(S_N-K)_++cS_N|h_{N-1}|-m_N$ includes compulsory liquidation. For a cutoff $q$ fixed at inception, the value of a policy is its conditional expected excess loss,
+\[
+ V^\pi_{t,q}(s)=\mathbb E_\pi[(L^\pi-q)_+\mid s_t=s],\qquad
+ V^*_{N,q}(s)=(\ell(s)-q)_+.
+\]
+Lecture~2's Bellman recursion applies to the expected terminal cost at this fixed $q$ \cite{aml2026}. The action value averages over the next stock price,
+\begin{align}
+ Q^*_{t,q}(s,h)&=\mathbb E[V^*_{t+1,q}(s_{t+1})\mid s_t=s,h_t=h],\nonumber\\
+ V^*_{t,q}(s)&=\min_{h\in[0,1]}Q^*_{t,q}(s,h),\quad t=N-1,\ldots,0. \label{eq:value}
+\end{align}
+Choose $q^*\in\arg\min_q\{q+20V^*_{0,q}(s_0)\}$ once at inception. An optimal full-state holding satisfies
+\begin{equation}
+ \pi_t^*(s)\in\arg\min_{h\in[0,1]}Q^*_{t,q^*}(s,h).\label{eq:optimal}
+\end{equation}
+A trader can leave the position unchanged when the current inventory minimises this expression. In other states the minimiser gives the size and direction of the order. The fixed $q^*$ preserves the inception risk objective throughout the hedge. The fitted network sees a restricted state. Two traders with the same price, time and holding can have different accumulated losses and hence different exposure to the cutoff. The comparisons below measure performance against feasible benchmarks. Computing a gap to~\eqref{eq:optimal} would require solving the full-horizon problem.
+
+\section{Training and evaluation}
+\paragraph{Differentiating the terminal loss.}
+For one path, the direct derivative of its loss with respect to the $t$th holding, keeping all other holdings fixed, is
+\begin{equation}
+ d_t=-(S_{t+1}-S_t)+cS_t\operatorname{sign}(u_t)
+                  -cS_{t+1}\operatorname{sign}(u_{t+1}).\label{eq:marginal}
+\end{equation}
+The first term is the change in the writer's loss from carrying an extra share overnight. A larger holding also changes the size of today's and tomorrow's trades, including liquidation on the final date. Let $D_t=\mathrm dh_t/\mathrm d\theta$ be the total sensitivity of the holding. Taking $D_{-1}=0$, the gradient includes the effect of each decision on the inventory observed tomorrow,
+\[
+ D_t=\partial_\theta\pi_\theta(x_t)
+       +\partial_{h_{t-1}}\pi_\theta(x_t)D_{t-1},\qquad
+ \nabla\widehat J(\theta)=\frac{1}{k}\sum_{i\in I_\theta}\sum_{t=0}^{N-1}d_{it}D_{it}.
+\]
+The implementation evaluates this chain rule backwards. It recomputes the tail at each objective evaluation, resolves cutoff ties by path index and sets $\operatorname{sign}(0)=0$ at a zero order. Away from those kinks the expression is the ordinary gradient. A central finite-difference check on synthetic episodes verifies the gradient numerically. This is pathwise policy optimisation. The simulator supplies the price shocks, and derivatives pass through the holdings and the ledger. REINFORCE in Lecture~6 estimates its gradient from sampled actions. The fitted hedge is deterministic and requires no learned action-value function.
+
+\paragraph{Fitting budget.}
+Widths $w=8$ and 16 give $5w+1=41$ and 81 parameters. The coefficients start at independent Gaussian draws with standard deviation 0.25. Within each fit the same simulated paths are used at every objective evaluation. This gives the full-batch optimiser a repeatable loss and gradient during its line search. L-BFGS-B constrains the parameters to $[-8,8]$. One objective evaluation generates 160,000 decisions and backpropagates through 8,000 decisions on the 400 tail paths. Each fit was allowed 100 iterations, 1,200 evaluations and 30 line-search trials per iteration. The relative function and projected-gradient tolerances were $10^{-11}$ and $10^{-6}$. The final accepted iterate was retained when the iteration budget ran out.
+
+\paragraph{Selection and controls.}
+\hypertarget{tuneBack}{}\hyperref[tab:tuning]{Table~\ref*{tab:tuning}} reports the candidates on a shared, independent validation set of 8,000 paths. For each width, three independent initialisations measure sensitivity to starting weights. The lowest median validation ES selects the width, with ties favouring the smaller network. The first initialisation, index zero, was designated for deployment before fitting.
+
+The fixed schedule trades to $\Delta_t=\Phi(d_1)$ on day zero and every $m\in\{1,2,5\}$ days thereafter, holding stock constant in between. It knows the true simulation volatility, with $d_1=\log(S_t/K)/(\sigma\sqrt{\tau_t})+\sigma\sqrt{\tau_t}/2$. The fixed band projects yesterday's holding onto $[\max(0,\Delta_t-b),\min(1,\Delta_t+b)]$. It trades only enough to reach that interval. The half-width grid is $b\in\{0,.025,.05,.075,.10,.15,.20,.25\}$ shares. Each family selects its lowest validation ES, with ties going to the smaller spacing or width. At zero fees, the chosen width and index are retrained from the same starting weights on identical training shocks, and both benchmark families are reselected. Daily discrete trading still leaves unhedged movement within intervals.
+
+\hypertarget{learnBack}{}\exhibit{fig:learning}{Figure} follows the selected fit through training. On a fixed validation subset its ES fell from \$6.438 at initialisation to \$1.182 after ten iterations and \$1.099 after 100. The full validation estimate at the last iterate was \$1.1444. The checkpoint diagnostic rounds the tail count up to 52 of 1,024 paths (5.08\%). Width selection uses exactly 400 of the 8,000 validation paths.
+
+\paragraph{Held-out comparison.}
+The fitted weights, benchmark settings and large-move threshold were fixed before the first 20,000 test paths were drawn. All strategies at both fee levels use those same paths. A paired bootstrap resamples 20,000 complete path IDs with replacement, recomputes each strategy's worst 1,000 losses, and takes the ES difference. The 2.5th and 97.5th percentiles of 2,000 differences form the 95\% interval. It measures sampling error for the selected policies under this simulator. The first test path and its day-10 decision were chosen for illustration in advance. A second prespecified diagnostic groups whole paths by whether their largest absolute daily log return exceeds the validation 90th percentile.
+
+\paragraph{Testing the value of inventory.} I specified two additional controls after seeing the results on the first two test samples. For the first, I retrained the network with its inventory weights fixed at zero. Price and time were still observed, and the ledger still charged for every change in actual inventory. The remaining coefficients used the corresponding original initial values. The training and validation paths, widths, three starts per width, optimisation budget and selection rule were matched. This compares what the two policies could learn under the same fitting procedure.
+
+Second, I allowed a daily delta rule to change the slope of its hedge by substituting $m\sigma$ for $\sigma$ in $d_1$. Validation selected $m$ from $\{1,1.1,1.25,1.5,1.75,2,2.5,3\}$ by lowest ES. The stock process, premium and settlement still used the original assumptions. Both controls and the fitted full policy were fixed before drawing a third sample of 20,000 paths. The primary comparison was full minus retrained price-and-time ES. The secondary comparison was full minus adjusted-delta ES. Both use paired path bootstraps as above, with separate 95\% intervals conditional on the fitted rules.
+
+\section{Performance on unseen paths}
+\hypertarget{resultsBack}{}At a fee of 0.10\%, the neural hedge lost \$1.1520 per call on average over its worst 1,000 outcomes, against \$1.3384 for daily delta over its own worst 1,000. The primary ES difference was $-\$0.1864$ (paired 95\% interval $[-0.2049,-0.1682]$), a 13.93\% reduction. The selected 0.025-share band had ES of \$1.2891. The network's ES was \$0.1371 lower (signed difference interval $[-0.1538,-0.1214]$). \exhibit{tab:held}{Table} gives the policy-level results and \exhibit{fig:diff}{Figure} compares the paired differences across samples.
+
+Average fees were \$0.2044 per call for the band, \$0.2179 for the network and \$0.2399 for daily delta. Relative to the band, the network spent an extra 1.35 cents per call in fees and reduced ES by 13.71 cents. The band had the lowest mean loss of the three.
+
+\hypertarget{tailsBack}{}\exhibit{fig:tails}{Figure} shows the whole loss distribution and the upper tail for each policy. Daily delta's 95th loss percentile was \$1.001, but losses above it averaged \$1.338. For the neural hedge the corresponding values were \$0.939 and \$1.152. Only 552 of the daily hedge's 1,000 worst paths also lay in the neural hedge's tail. On the daily hedge's worst paths, the network saved \$0.3271 per call on average. Using that figure as the ES reduction would overstate the \$0.1864 advantage obtained when each hedge is scored on its own worst outcomes. Large stock moves remained important for the network. The 2,052 paths with a large move contributed 533 of its 1,000 worst losses.
+
+\paragraph{Sensitivity to initialisation.} The difference in median validation ES between widths was \$0.00035. Within width 16 the three initialisations spanned \$1.1444--\$1.1515. This spread gives little reason to attribute the result to the extra hidden units. All seven full-network fits reached their 100-iteration cap, taking 118--130 objective evaluations. The intervals hold the fitted weights fixed. Convergence and variation across new training samples remain open questions.
+
+\hypertarget{bandFigBack}{}\paragraph{Inventory sensitivity.} \exhibit{fig:band}{Figure} compares the network's day-10 target with the holdings at which the band permits the trader to wait. At the strike on day 10, changing the previous holding from 0.25 to 0.50 to 0.75 shares gave targets of 0.5050, 0.5154 and 0.5265 for the fee-trained network. The first position led to a purchase and the third to a sale. At 0.50 the slope of target with respect to inventory was 0.0434. An extra 0.01 shares inherited therefore raised the target by about 0.00043 shares. The fee-free fit's slope at the same state was 0.0096. The middle observation had the strongest support. On day 10, 650 validation observations lay within 0.25 of zero scaled moneyness and 0.05 shares of the stated holding, compared with 7 and 21 at the two outer values. These are local descriptions of the selected fits, calculated after evaluation.
+
+\paragraph{Trading frequency.} Exact comparisons of consecutive holdings on the original test paths give $19\times20{,}000=380{,}000$ intermediate decisions after excluding entry and liquidation. The network traded at every decision. Its median absolute order was 0.04694 shares. The band left its position unchanged 73,949 times. Thus the network chose an order size every day, while the band often chose to wait. The count uses exact holdings without an order-size threshold.
+
+\hypertarget{pathBack}{}\paragraph{A trade halfway to expiry.} On the first test path the price rose from \$100.85 to \$102.53 on day 10, with ten intervals remaining. The neural hedge entered the day with 0.5711 shares and raised its holding to 0.6893. It bought 0.1182 shares for a fee of \$0.0121. Daily delta moved from 0.5889 to 0.7409, buying 0.1521 shares for \$0.0156. The network paid less that day. With fewer shares, it had less stock to offset a further rise in the value of the call it had sold. \exhibit{fig:path}{Figure} shows where the orders occurred along the price path. A single path illustrates the trade-off, while the ES estimates measure it across episodes.
+
+\paragraph{Sources of loss.} The largest daily absolute log return exceeded 0.03502 on 2,052 test paths. On these paths the network improved mean gross loss by \$0.0074 relative to daily delta and saved \$0.0209 in fees. The net reduction was \$0.0282. Figures are rounded individually. On the other 17,948 paths, its gross loss was \$0.0003 higher but it saved \$0.0221 in fees. The reduction in turnover therefore mattered in both groups. These comparisons keep the episodes fixed when decomposing gross loss and fees.
+
+\paragraph{Where the neural hedge lost most.} An exploratory breakdown of the original network's worst 1,000 completed hedges attributes \$0.910 of their \$1.152 mean loss to gross hedge error and \$0.242 to fees. Across all 20,000 hedges the corresponding means were $-\$0.001$ and \$0.218. On the tail paths the writer entered the final interval holding 0.544 shares on average (0.496 overall), then faced an average absolute stock move of \$1.210 (\$1.008 overall). Over that interval alone the increase in the call liability less the stock gain averaged \$0.099 in the tail and $-\$0.001$ overall. Final-day strike crossings were similarly frequent (7.5\% versus 7.2\%). Clipping on day 19 was more common in the tail, affecting 336 of 1,000 paths (33.6\%), compared with 3,391 of 20,000 (17.0\%) overall. Those observations were already far from the strike. This association cannot isolate the effect of clipping on the final loss.
+
+\paragraph{Hedging without fees.} With the selected architecture refitted at zero cost and the benchmarks reselected, ES was \$0.9093 for the network and \$1.0243 for daily delta (difference $-\$0.1150$, paired interval $[-0.1302,-0.0997]$). Against the band, the reduction was \$0.1127. Daily delta leaves price exposure between trading dates even when trades are free. The network's lower ES can therefore survive the removal of trading fees. The two fee regimes use different fitted weights and have different tail memberships.
+
+\paragraph{Performance on a second sample.} After the first evaluation, I specified a replication on 20,000 new paths using the same fee-bearing policies. Both comparisons and the paired bootstrap were fixed before drawing the price and resampling seeds. ES on the new sample was \$1.1330 for the network, \$1.3016 for daily delta and \$1.2510 for the band. Neural minus benchmark ES was $-\$0.1686$ against daily delta (95\% interval $[-0.1853,-0.1519]$) and $-\$0.1180$ against the band ($[-0.1329,-0.1025]$). The ranking held on new price paths with exactly the same fitted weights.
+
+\hypertarget{matchedBack}{}\paragraph{How much does inventory add?} Both training procedures selected 16 hidden units and deployed the prespecified first initialisation. The price-and-time network's median validation ES was \$1.14645 at width 8 and \$1.14578 at width 16. On the new paths its ES was \$1.1540, against \$1.1499 for the full network. The saving from allowing the policy to observe inventory was 0.41 cents per call (paired 95\% interval, 0.05 to 0.80 cents). Relative to daily delta, the price-and-time policy captured 97.7\% of the full network's ES improvement, computed as $(\mathrm{ES}_{\rm daily}-\mathrm{ES}_{\rm control})/(\mathrm{ES}_{\rm daily}-\mathrm{ES}_{\rm full})$.
+
+Validation selected $m=1.25$ for adjusted delta ($\mathrm{ES}=\$1.1572$). Using 25\% volatility in the hedge formula with a 20\% market flattens the target around the strike. At the day-10 price of \$102.53 on the illustrated path, ordinary delta calls for 0.7409 shares, adjusted delta for 0.7005, and the full network for 0.6893. On the third sample this simple rule captured 91.2\% of the improvement over daily delta. The full network still reduced ES by 1.54 cents per call relative to adjusted delta (paired 95\% interval, 0.83 to 2.21 cents). \exhibit{tab:matched}{Table} gives the third-sample levels and \exhibit{fig:matched}{Figure} shows the two prespecified comparisons.
+
+\paragraph{Choosing when to trade.} In a separate 30-day simulation the trader could keep the current holding or reset it to delta. A 0.025-share trigger achieved ES of \$1.366 per call against \$1.586 averaged over ten fitted policies with sampled actions (learned minus threshold $+\$0.220$, paired 95\% interval $[0.213,0.226]$). The comparison uses 100,000 test paths and the interval conditions on those ten fits. Crossing the threshold triggered a full reset. The band tested here trades to the nearest edge. The horizon, inputs, training method and paths also differ, so the reversal cannot establish the effect of restricting the action space.
+
+\section{Conclusion}
+The network learned how large a position to carry while adjusting every day. Most of its reduction in tail loss relative to daily delta was also available to policies that observed only price and time remaining. Even the single-parameter delta rule recovered over nine tenths of the gain on the third sample. Previous inventory added a smaller, measurable benefit under the matched training procedure. The fixed band had the lowest mean loss on each of the three fee-bearing samples.
+
+These comparisons condition on one training dataset, the chosen optimisation budget and constant-volatility prices. Repeating the paired training procedures on independent training and validation samples would show whether a 0.41-cent advantage persists across fits. Volatility shifts and execution delays would test two assumptions that all three held-out samples share.
+
+\paragraph{AI-use declaration.} I acknowledge the use of ChatGPT to assist my preparation for this individual project assessment in line with the university's academic integrity policy and the Business School's 2026/27 Student Guidance on AI Use. I confirm that no content generated by AI has been presented as my own work.
+
+\clearpage
+\begin{thebibliography}{1}
+
+\bibitem{blackscholes1973}
+Fischer Black and Myron Scholes.
+\newblock The pricing of options and corporate liabilities.
+\newblock {\em Journal of Political Economy}, 81(3):637--654, 1973.
+
+\bibitem{buehler2018}
+Hans B{\"u}hler, Lukas Gonon, Josef Teichmann, and Ben Wood.
+\newblock Deep hedging.
+\newblock arXiv:1802.03042v1 [q-fin.CP], 2018.
+
+
+\bibitem{aml2026}
+Imperial College London. \emph{Advanced Machine Learning}, BUSI60011 lecture materials, 2026.
+
+\bibitem{quantguild}
+Quant Guild. \emph{YouTube channel}. Deep hedging teaching material.
+
+\end{thebibliography}
+
+\clearpage
+\section*{Reflection on my professional ambitions}
+One reason I want to work in quantitative research is that a good estimate can still lead to a poor trade. A price might move in the direction I expected, yet move too little to cover the spread. I want to understand how to get from evidence about a market to a decision I would be willing to act on. My next step is a master's in computational finance. In the longer term I would like to work at a firm such as Two Sigma or XTX Markets, where I could pursue that question across different instruments.
+
+Comparing the neural hedge with the fixed band made that distinction concrete. On the same prices, the band was cheaper and had the lowest average loss. The network paid an extra 1.35 cents in fees per call and cut the average loss in its worst 5\% of outcomes by 13.71 cents relative to the band. If I were responsible for keeping the fee bill down, I would choose the band. If I had to limit losses on the worst completed hedges, those extra fees would buy something I could quantify. Deciding which outcome mattered had to come before looking at which policy won.
+
+For a master's research project, I would like to investigate how long a signal remains useful after it first appears in prices. I would start with timestamped quotes for two related instruments and record what was observable when a signal first arose. I could then replay the same rule at progressively longer execution delays and measure its return after the spread. The daily simulation here assumes immediate execution, so it leaves that question open. What appeals to me about systematic research is being able to trace the difference between an idea that looks convincing in historical data and a trade I could actually have made.
+\clearpage
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/market_paths.png}
+\caption{Stock price and daily delta-hedged profit for the call writer at a fee of 10 basis points. Grey lines show test paths 1--59. The solid dark line follows path 0 in both panels. The dashed line is the mean over all 20,000 paths. On path 0, the stock finished at \$96.31 and the hedge lost \$1.10 after liquidation and settlement. \backto{marketsBack}.}\label{fig:markets}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/eda.png}
+\caption{Scaled log moneyness on 8,000 validation paths before clipping. The shaded region spans the 1st to 99th percentiles on each decision date. The median and the two clipping thresholds are marked. The right panel gives the fraction of observations outside the thresholds on each date. \backto{edaBack}.}\label{fig:eda}
+\end{figure}
+\clearpage
+\begin{table}[!htbp]\centering
+\caption{Validation results for the full network and the two benchmark families. ES is measured in dollars per written call. Each fit uses 8,000 training and 8,000 separate validation paths. Index 0 was designated for deployment.}\label{tab:tuning}
+\begin{tabular}{lrrrrr}\toprule
+Fee & Width & Start & Train ES & Validation ES & Evaluations\\\midrule
+0.10\% & 8 & 0 & 1.1398 & 1.1473 & 118 \\
+0.10\% & 8 & 1 & 1.1405 & 1.1430 & 121 \\
+0.10\% & 8 & 2 & 1.1392 & 1.1461 & 127 \\
+0.10\% & 16 & 0 & 1.1397 & 1.1444 & 118 \\
+0.10\% & 16 & 1 & 1.1473 & 1.1515 & 121 \\
+0.10\% & 16 & 2 & 1.1395 & 1.1458 & 130 \\
+Zero & 16 & 0 & 0.8992 & 0.9050 & 120 \\
+\bottomrule\end{tabular}
+\par\medskip
+\begin{tabular}{llrr}\toprule
+Rule & Parameter & ES, 0.10\% fee & ES, zero fee\\\midrule
+Schedule & 1 day & \textbf{1.3176} & \textbf{1.0099} \\
+Schedule & 2 days & {1.7033} & {1.4566} \\
+Schedule & 5 days & {2.3896} & {2.2112} \\
+Band & 0.0 shares & {1.3176} & {1.0099} \\
+Band & 0.025 shares & \textbf{1.2666} & \textbf{1.0043} \\
+Band & 0.05 shares & {1.2988} & {1.0706} \\
+Band & 0.075 shares & {1.4136} & {1.2096} \\
+Band & 0.1 shares & {1.5908} & {1.4038} \\
+Band & 0.15 shares & {2.0442} & {1.8722} \\
+Band & 0.2 shares & {2.5696} & {2.4051} \\
+Band & 0.25 shares & {3.1333} & {2.9756} \\
+\bottomrule\end{tabular}
+\par\smallskip All seven fits reached 100 iterations. Bold scores select each benchmark family within a fee regime. \backto{tuneBack}.
+\end{table}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.92\linewidth]{../figures/learning.png}
+\caption{Training and width selection at a fee of 10 basis points. The left panel follows the selected fit through training (8,000 paths, worst 400) and five checkpoints (1,024 fixed validation paths, worst 52). The right panel gives full-validation ES for the three fits per width and marks their median. Initialisation 0 was designated for deployment. \backto{learnBack}.}\label{fig:learning}
+\end{figure}
+\clearpage
+\begin{table}[!htbp]\centering
+\caption{Held-out results on 20,000 shared paths. ES and VaR are the mean of the worst 1,000 losses and the 95th percentile. Monetary entries are dollars per written call. Turnover counts shares bought or sold, including entry and liquidation.}\label{tab:held}
+\begin{tabular}{llrrrrr}\toprule
+Fee & Hedge & ES95 & VaR95 & Mean loss & Mean fees & Turnover\\\midrule
+0.10\% & Neural & 1.1520 & 0.9386 & 0.2172 & 0.2179 & 2.1591 \\
+0.10\% & Schedule & 1.3384 & 1.0014 & 0.2397 & 0.2399 & 2.3788 \\
+0.10\% & Band & 1.2891 & 0.9664 & 0.2029 & 0.2044 & 2.0241 \\
+Zero & Neural & 0.9093 & 0.6964 & -0.0011 & 0.0000 & 2.2124 \\
+Zero & Schedule & 1.0243 & 0.7056 & -0.0002 & 0.0000 & 2.3788 \\
+Zero & Band & 1.0219 & 0.7245 & -0.0014 & 0.0000 & 2.0241 \\
+\bottomrule\end{tabular}\par\smallskip\backto{resultsBack}.\end{table}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/comparison.png}
+\caption{Neural minus comparator ES in dollars per call. Bars give paired 95\% intervals conditional on the fitted policies. Each 10-basis-point sample contains 20,000 paths. The replication uses the original fitted weights and benchmarks. The zero-fee control uses the original paths and its own refitted network. Negative values favour the network. \backto{resultsBack}.}\label{fig:diff}
+\end{figure}
+\clearpage
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/loss_tails.png}
+\caption{Terminal loss after transaction costs on the original 20,000 test paths. On the left, the shaded area contains each strategy's 1,000 largest losses (5\%). On the right, each curve gives the percentage of all 20,000 losses exceeding the amount on the horizontal axis. The dot marks the 95th percentile (VaR). The dashed line marks expected shortfall (ES), the average loss in that tail. \backto{tailsBack}.}\label{fig:tails}
+\end{figure}
+\clearpage
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/hedge_band.png}
+\caption{Day-10 holdings at different stock prices, with ten trading days to expiry. Shading spans the benchmark's no-trade region, 0.025 shares either side of delta within the position limits. The neural curve holds previous inventory fixed at 0.5711 shares. The dot marks its actual holding of 0.6893 at \$102.53 on path 0. The price range covers the central 98\% of day-10 validation prices. \backto{bandFigBack}.}\label{fig:band}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/path.png}
+\caption{Stock price and hedge holdings on the first test path. The marked date is day 10, selected before evaluation. Each holding applies over the following interval. All positions are liquidated at expiry. \backto{pathBack}.}\label{fig:path}
+\end{figure}
+\clearpage
+\begin{table}[!htbp]\centering
+\caption{Hedging outcomes on the third sample of 20,000 paths. Each ES is the mean of the rule's own 1,000 largest losses. Monetary values are dollars per written call. Turnover includes entry and liquidation and is measured in shares.}\label{tab:matched}
+\begin{tabular}{lrrrr}\toprule
+Policy & ES95 & Mean loss & Mean fees & Turnover\\\midrule
+Full network & 1.1499 & 0.2200 & 0.2185 & 2.1634 \\
+Price-and-time network & 1.1540 & 0.2223 & 0.2213 & 2.1925 \\
+Adjusted delta & 1.1652 & 0.2271 & 0.2259 & 2.2379 \\
+Daily delta & 1.3249 & 0.2418 & 0.2405 & 2.3839 \\
+Fixed band & 1.2849 & 0.2084 & 0.2051 & 2.0309 \\
+\bottomrule\end{tabular}\par\smallskip\backto{matchedBack}.
+\end{table}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=1.0\linewidth]{../figures/inventory_comparison.png}
+\caption{Expected shortfall differences on the third sample at a fee of 10 basis points. Points give the full network's ES minus the comparator's, in cents per call. Bars give marginal paired 95\% intervals from 2,000 resamples of whole paths, conditional on the fitted policies. \backto{matchedBack}.}\label{fig:matched}
+\end{figure}
+\end{document}

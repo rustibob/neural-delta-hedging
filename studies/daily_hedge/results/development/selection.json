@@ -1,0 +1,24 @@
+{
+  "primary_width": 16,
+  "primary_init_index": 0,
+  "subgroup_cutoff": 0.035015198738774435,
+  "subgroup_quantile": 0.9,
+  "width_medians": {
+    "8": 1.1461491068692766,
+    "16": 1.1458016668266733
+  },
+  "fees": {
+    "fee": {
+      "cost": 0.001,
+      "weight_key": "fee_w16_i0",
+      "schedule_spacing": 1,
+      "band_width": 0.025
+    },
+    "zero": {
+      "cost": 0.0,
+      "weight_key": "zero_w16_i0",
+      "schedule_spacing": 1,
+      "band_width": 0.025
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "width": 16,
+  "initialisation": 0,
+  "width_medians": {
+    "8": 1.1464465160571107,
+    "16": 1.145781635989811
+  },
+  "volatility_multiplier": 1.25
+}

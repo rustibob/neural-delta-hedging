@@ -1,0 +1,44 @@
+{
+  "recorded_utc": "2026-12-06T17:38:34.877698+00:00",
+  "estimand": "own-tail ES(neural) - own-tail ES(comparator)",
+  "test_seed_at_freeze": null,
+  "selection": {
+    "primary_width": 16,
+    "primary_init_index": 0,
+    "subgroup_cutoff": 0.035015198738774435,
+    "subgroup_quantile": 0.9,
+    "width_medians": {
+      "8": 1.1461491068692766,
+      "16": 1.1458016668266733
+    },
+    "fees": {
+      "fee": {
+        "cost": 0.001,
+        "weight_key": "fee_w16_i0",
+        "schedule_spacing": 1,
+        "band_width": 0.025
+      },
+      "zero": {
+        "cost": 0.0,
+        "weight_key": "zero_w16_i0",
+        "schedule_spacing": 1,
+        "band_width": 0.025
+      }
+    }
+  },
+  "sha256": {
+    "Protocol.md": "36bc090e93fdbb2aa2095a1e31ada1c1d6a8801e4b66133c183d84fc8a65b995",
+    "config.json": "b35f9c860d18b22f3dcdd08a12f375fffdd5fd530e8b2f62ae84f9aca71fae5d",
+    "market.py": "fecdda4991ddfab85083fc92a09225bf35955403fb1d624c1ad55764b8f5ff65",
+    "policy.py": "1b3d52a62ab5ca4006ab7aef4568a1f31f5fc24214f7eac822aaab4e44117d59",
+    "train.py": "05f99f42d96ac8107565711d8c6d3559d07048e1ddd345d9ef6f130f5fbef822",
+    "test_market.py": "2b2dff7b483f7cce5b8894b8aef38987024ce7556c0d26ff90fa795c1be179d5",
+    "test_policy.py": "37e1fe1006a77e9527f1b85739b5a66658091c6fd164642a9fe5722485f62be1",
+    "evaluate.py": "0eaa912c58bdee79f0b8e3775577f2c072a8031806706baecbddc0b0bc22d4c1",
+    "results/development/selection.json": "5c99851ee6f033aa77234030fb9f5677f696a7d23913d83a95b643948473ae07",
+    "results/development/weights.npz": "e59462da8ec5159b7132633b8d382bbf938e01cf52c9936da61c41fb2726f2ac",
+    "results/development/checkpoints.npz": "e926f44a8d65e0681d050acf606fdbb8839fc9c3dda550fa22e4b12f3abbd0f4",
+    "results/development/benchmark_validation.csv": "059acbedc708c38225b7775807665c9944af42feaca1458de98417f88aeada08",
+    "results/development/fit_results.csv": "2e1725ed467d3a4153c4858ef865bdf1f8d6409641e5120ae14276d0cdc81c6a"
+  }
+}

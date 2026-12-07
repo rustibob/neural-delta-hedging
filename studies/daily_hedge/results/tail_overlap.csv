@@ -1,0 +1,7 @@
+fee,policy,own_tail_n,overlap_schedule,large_in_own_tail
+0.001,neural,1000,552,533
+0.001,schedule,1000,1000,437
+0.001,band,1000,793,450
+0.0,neural,1000,623,546
+0.0,schedule,1000,1000,468
+0.0,band,1000,789,467
